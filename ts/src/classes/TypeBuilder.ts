@@ -15,6 +15,13 @@ import type {
 
 
 
+/** “Secret” symbol key for nominal typing. Not a real value. */
+declare const __type: unique symbol;
+
+type TypeBuilderRef = number & {readonly [__type]: unique symbol};
+
+
+
 /**
  * A field in a struct/array.
  * @inline
@@ -31,10 +38,10 @@ type Field = {
 
 
 export class TypeBuilder {
-	readonly #ptr: number;
+	readonly #ptr: TypeBuilderRef;
 
 	constructor(size: number = 0) {
-		this.#ptr = BinaryenObj["_TypeBuilderCreate"](size);
+		this.#ptr = BinaryenObj["_TypeBuilderCreate"](size) as TypeBuilderRef;
 	}
 
 	/**

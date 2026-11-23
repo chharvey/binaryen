@@ -15,12 +15,17 @@ import type {
 
 
 
-export type RelooperBlockRef = number;
+/** “Secret” symbol key for nominal typing. Not a real value. */
+declare const __type: unique symbol;
+
+type RelooperRef = number & {readonly [__type]: unique symbol};
+
+export type RelooperBlockRef = number & {readonly [__type]: unique symbol};
 
 
 
 export class Relooper {
-	readonly #ptr: number;
+	readonly #ptr: RelooperRef;
 
 	/**
 	 * Constructs a relooper instance.
@@ -28,7 +33,7 @@ export class Relooper {
 	 * @param mod the binaryen Module
 	 */
 	constructor(mod: Module) {
-		this.#ptr = BinaryenObj["_RelooperCreate"](mod[PTR]);
+		this.#ptr = BinaryenObj["_RelooperCreate"](mod[PTR]) as RelooperRef;
 	}
 
 	/**
@@ -37,7 +42,7 @@ export class Relooper {
 	 * @returns a reference to the block
 	 */
 	addBlock(code: ExpressionRef): RelooperBlockRef {
-		return BinaryenObj["_RelooperAddBlock"](this.#ptr, code);
+		return BinaryenObj["_RelooperAddBlock"](this.#ptr, code) as RelooperBlockRef;
 	}
 
 	/**
@@ -61,7 +66,7 @@ export class Relooper {
 	 * @param condition contition to determine the jump destination
 	 */
 	addBlockWithSwitch(code: ExpressionRef, condition: ExpressionRef): RelooperBlockRef {
-		return BinaryenObj["_RelooperAddBlockWithSwitch"](this.#ptr, code, condition);
+		return BinaryenObj["_RelooperAddBlockWithSwitch"](this.#ptr, code, condition) as RelooperBlockRef;
 	}
 
 	/**

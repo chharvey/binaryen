@@ -1,3 +1,4 @@
+import * as util from "node:util";
 import {
 	BinaryenObj,
 } from "../-pre.ts";
@@ -15,6 +16,13 @@ import type {
 
 
 
+/** “Secret” symbol key for nominal typing. Not a real value. */
+declare const __type: unique symbol;
+
+type ExpressionRunnerRef = number & {readonly [__type]: unique symbol};
+
+
+
 export enum ExpressionRunnerFlag {
 	Default = BinaryenObj["_ExpressionRunnerFlagsDefault"](),
 	PreserveSideeffects = BinaryenObj["_ExpressionRunnerFlagsPreserveSideeffects"](),
@@ -24,16 +32,16 @@ export enum ExpressionRunnerFlag {
 
 export class ExpressionRunner {
 	/** @deprecated Static field `ExpressionRunner.Flags` is now a standalone enum {@link ExpressionRunnerFlag}. */
+	@(($) => util.deprecate($, "The enum `ExpressionRunner.Flags` has been renamed to `ExpressionRunnerFlag`."))
 	static get Flags() {
-		BinaryenObj.printWarn("The enum `ExpressionRunner.Flags` has been renamed to `ExpressionRunnerFlag`.");
 		return ExpressionRunnerFlag;
 	}
 
 
-	readonly #ptr: number;
+	readonly #ptr: ExpressionRunnerRef;
 
 	constructor(mod: Module, flags: ExpressionRunnerFlag, maxDepth: number, maxLoopIterations: number) {
-		this.#ptr = BinaryenObj["_ExpressionRunnerCreate"](mod[PTR], flags, maxDepth, maxLoopIterations);
+		this.#ptr = BinaryenObj["_ExpressionRunnerCreate"](mod[PTR], flags, maxDepth, maxLoopIterations) as ExpressionRunnerRef;
 	}
 
 	setLocalValue(index: number, valueExpr: ExpressionRef): boolean {

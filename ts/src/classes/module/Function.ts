@@ -12,6 +12,7 @@ import {
 import type {
 	ExpressionRef,
 	FunctionRef,
+	HeapType,
 	Type,
 } from "../../constants.ts";
 import type {
@@ -30,7 +31,7 @@ class BinaryenFunction {
 	readonly module: string;
 	readonly base: string;
 	readonly name: string;
-	readonly type: Type;
+	readonly type: HeapType;
 	readonly params: Type;
 	readonly results: Type;
 	readonly numVars: number;
@@ -43,7 +44,7 @@ class BinaryenFunction {
 		this.module = UTF8ToString(BinaryenObj["_BinaryenFunctionImportGetModule"](this.#ptr));
 		this.base = UTF8ToString(BinaryenObj["_BinaryenFunctionImportGetBase"](this.#ptr));
 		this.name = UTF8ToString(BinaryenObj["_BinaryenFunctionGetName"](this.#ptr));
-		this.type = BinaryenObj["_BinaryenFunctionGetType"](this.#ptr) as Type;
+		this.type = BinaryenObj["_BinaryenFunctionGetType"](this.#ptr) as HeapType;
 		this.params = BinaryenObj["_BinaryenFunctionGetParams"](this.#ptr) as Type;
 		this.results = BinaryenObj["_BinaryenFunctionGetResults"](this.#ptr) as Type;
 		this.numVars = BinaryenObj["_BinaryenFunctionGetNumVars"](this.#ptr);
@@ -93,16 +94,31 @@ export class ModuleFunctions {
 	constructor(private readonly mod: Module) {}
 
 	/** Adds a function. `varTypes` indicate additional locals, in the given order. */
-	add(name: string, params: Type, results: Type, varTypes: readonly Type[], body: ExpressionRef): FunctionRef {
-		return preserveStack(() => BinaryenObj["_BinaryenAddFunction"](
-			this.mod[PTR],
-			strToStack(name),
-			params,
-			results,
-			i32sToStack(varTypes),
-			varTypes.length,
-			body,
-		) as FunctionRef);
+	add(name: string, heapType: HeapType, varTypes: readonly Type[], body: ExpressionRef): FunctionRef;
+	add(name: string, params: Type, results: Type, varTypes: readonly Type[], body: ExpressionRef): FunctionRef;
+	add(name: string, arg1: HeapType | Type, arg2: readonly Type[] | Type, arg3: ExpressionRef | readonly Type[], arg4?: ExpressionRef): FunctionRef {
+		if (arg4 === undefined) {
+			const [heapType, varTypes, body] = [arg1 as HeapType, arg2 as readonly Type[], arg3 as ExpressionRef];
+			return preserveStack(() => BinaryenObj["_BinaryenAddFunctionWithHeapType"](
+				this.mod[PTR],
+				strToStack(name),
+				heapType,
+				i32sToStack(varTypes),
+				varTypes.length,
+				body,
+			) as FunctionRef);
+		} else {
+			const [params, results, varTypes, body] = [arg1 as Type, arg2 as Type, arg3 as readonly Type[], arg4 as ExpressionRef];
+			return preserveStack(() => BinaryenObj["_BinaryenAddFunction"](
+				this.mod[PTR],
+				strToStack(name),
+				params,
+				results,
+				i32sToStack(varTypes),
+				varTypes.length,
+				body,
+			) as FunctionRef);
+		}
 	}
 
 	/** Gets a function by name. */
